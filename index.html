@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora eléctrica</title>
+<meta name="claude:search" content="Calculadora para electricistas con ley de Ohm y potencia, corrección de factor de potencia (capacitores), calculadora científica, corrientes de transformador, sección de cables y una pestaña de datos útiles sobre estrella, triángulo y potencia trifásica, con la conexión de motores. Se cargan dos datos entre voltaje, intensidad, resistencia y potencia, y calcula los otros dos mostrando las fórmulas. Tablero claro u oscuro con cuatro campos.">
+<style>
+:root{color-scheme:light;--fondo:#e9edee;--caja:#fff;--tinta:#152328;--suave:#5a6b71;--linea:#c5d0d3;--calc:#fff1b8;--marca:#8a6400;--error:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--fondo:#10191d;--caja:#1a272c;--tinta:#eaf1f2;--suave:#9db0b6;--linea:#35484f;--calc:#453a0c;--marca:#ffd54a;--error:#ff8a80}}
+:root[data-theme="dark"]{color-scheme:dark;--fondo:#10191d;--caja:#1a272c;--tinta:#eaf1f2;--suave:#9db0b6;--linea:#35484f;--calc:#453a0c;--marca:#ffd54a;--error:#ff8a80}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem 1rem}
+h1{font-size:1.6rem;margin:0 0 .25rem}
+p{margin:.25rem 0 1rem;color:var(--suave)}
+.fila{background:var(--caja);border:2px solid var(--linea);border-radius:8px;padding:.6rem .8rem;margin-bottom:.6rem}
+.fila.calc{background:var(--calc);border-color:var(--marca)}
+.cab{display:flex;justify-content:space-between;font-weight:600}
+.estado{font-weight:400;color:var(--suave)}
+.ent{display:flex;gap:.5rem;margin-top:.3rem}
+input,select{font:inherit;color:var(--tinta);background:transparent;border:0;border-bottom:2px solid var(--linea)}
+input{flex:1;min-width:0;font-size:1.7rem;font-variant-numeric:tabular-nums}
+select{width:5rem}
+select option{background:var(--caja)}
+button{font:inherit;width:100%;padding:.7rem;border:0;border-radius:8px;background:var(--tinta);color:var(--fondo);cursor:pointer}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+#msg{min-height:3rem;margin-top:.8rem;white-space:pre-line}
+#msg.mal{color:var(--error)}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.8rem 0}
+nav a{padding:.5rem;border:2px solid var(--linea);border-radius:8px;color:inherit;text-decoration:none;text-align:center}
+nav a[aria-current]{background:var(--calc);border-color:var(--marca)}
+label.c{display:block;font-weight:600;margin-bottom:.7rem}
+label.c input,label.c select{display:block;width:100%;font-size:1.3rem;font-weight:400}
+.res{white-space:pre-line;background:var(--calc);border:2px solid var(--marca);border-radius:8px;padding:.8rem;color:var(--tinta)}
+table{width:100%;border-collapse:collapse;background:var(--caja)}td,th{border:1px solid var(--linea);padding:.3rem;text-align:right}tr.sel{background:var(--calc);font-weight:700}
+#cx{width:100%;font-size:1.4rem;text-align:right}#cres{font-size:2rem;text-align:right;margin:.4rem 0;overflow-x:auto;min-height:3rem}#teclas{display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem}#teclas button{padding:.7rem 0;background:var(--caja);color:var(--tinta);border:2px solid var(--linea)}#teclas #igual{grid-column:1/-1;background:var(--marca);color:var(--fondo)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#152328">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<main>
+<h1>Calculadora eléctrica</h1>
+<nav><a href="#ohm">Ohm y potencia</a><a href="#factor">Factor de potencia</a><a href="#transformador">Transformador</a><a href="#secciones">Secciones</a><a href="#cientifica">Científica</a><a href="#datos">Datos útiles</a></nav>
+<section id="s-ohm">
+<p>Escribí dos datos y aparecen los otros dos.</p>
+<div id="campos"></div>
+<button id="borrar" type="button">Borrar todo</button>
+<p id="msg" aria-live="polite"></p>
+</section>
+<section id="s-factor"><label class="c">Sistema<select id="cf"><option value="3">Trifásico</option><option value="1">Monofásico</option></select></label><label class="c">Potencia activa (kW)<input id="cp" inputmode="decimal" value="" autocomplete="off"></label><label class="c">o sumá las cargas en W (ej: 6x6000 + 6x800)<input id="cl" autocomplete="off"></label><label class="c">cos φ actual<input id="c1" inputmode="decimal" value="" autocomplete="off"></label><label class="c">cos φ deseado<input id="c2" inputmode="decimal" value="0,95" autocomplete="off"></label><label class="c">Tensión de línea (V)<input id="cv" inputmode="decimal" value="400" autocomplete="off"></label><label class="c">Frecuencia (Hz)<input id="ch" inputmode="decimal" value="50" autocomplete="off"></label><div class="res" id="rc" aria-live="polite"></div></section>
+<section id="s-transformador"><p>Cargá lo que tengas. Las tensiones y corrientes son de línea.</p><label class="c">Sistema<select id="tf"><option value="1">Monofásico</option><option value="3">Trifásico</option></select></label><label class="c">Primario (solo trifásico)<select id="tk1"><option value="y">Estrella (Y)</option><option value="d">Triángulo (Δ)</option></select></label><label class="c">Secundario (solo trifásico)<select id="tk2"><option value="d">Triángulo (Δ)</option><option value="y">Estrella (Y)</option></select></label><label class="c">V1 primario (V)<input id="t1" inputmode="decimal" autocomplete="off"></label><label class="c">V2 secundario (V)<input id="t2" inputmode="decimal" autocomplete="off"></label><label class="c">N1 espiras<input id="tn1" inputmode="decimal" autocomplete="off"></label><label class="c">N2 espiras<input id="tn2" inputmode="decimal" autocomplete="off"></label><label class="c">Potencia nominal (kVA)<input id="ts" inputmode="decimal" autocomplete="off"></label><label class="c">Corriente del secundario I2 (A)<input id="ti" inputmode="decimal" autocomplete="off"></label><label class="c">o potencia de la carga (kW)<input id="tp" inputmode="decimal" autocomplete="off"></label><label class="c">cos φ de la carga<input id="tc2" inputmode="decimal" autocomplete="off"></label><label class="c">Rendimiento (%)<input id="te" inputmode="decimal" autocomplete="off"></label><label class="c">cos φ en el primario<input id="tc1" inputmode="decimal" autocomplete="off"></label><div class="res" id="rt" aria-live="polite"></div></section>
+<section id="s-secciones"><p>Cable de cobre unipolar dentro de conducto. Tablas y fórmulas del Anexo del Reglamento de Baja Tensión de UTE.</p><label class="c">Sistema<select id="sf"><option value="1">Monofásico</option><option value="3">Trifásico</option></select></label><label class="c">Tensión (V)<input id="sv" inputmode="decimal" value="230" autocomplete="off"></label><label class="c">Intensidad (A)<input id="si" inputmode="decimal" value="" autocomplete="off"></label><label class="c">o potencia (kW), si no sabés la intensidad<input id="sp" inputmode="decimal" value="" autocomplete="off"></label><label class="c">o cantidad de tomacorrientes monofásicos<input id="stm" inputmode="numeric" autocomplete="off"></label><label class="c">cos φ<input id="sc" inputmode="decimal" value="1" autocomplete="off"></label><label class="c">Longitud de la línea (m)<input id="sl" inputmode="decimal" value="" autocomplete="off"></label><label class="c">Caída de tensión máxima<select id="se"><option value="3">3 % (alumbrado)</option><option value="5">5 % (otros usos)</option></select></label><label class="c">Aislación<select id="sa"><option value="pvc">PVC</option><option value="xlpe">XLPE</option></select></label><label class="c">Temperatura ambiente<select id="st"><option value="25">25 °C</option><option value="30">30 °C</option><option value="35">35 °C</option><option value="40">40 °C</option><option value="45">45 °C</option><option value="50">50 °C</option><option value="10">10 °C</option><option value="15">15 °C</option><option value="20">20 °C</option></select></label><label class="c">Conductores cargados en el mismo caño<select id="sg"><option value="1">Hasta 3</option><option value="0.9">De 4 a 7</option><option value="0.7">Más de 7</option></select></label><label class="c">Uso (sección mínima)<select id="sm"><option value="0.75">Derivación para alumbrado</option><option value="1">Otros usos o un solo tomacorriente</option><option value="1.5">Tomacorrientes en salto</option><option value="6">Línea repartidora o derivación individual</option></select></label><label class="c">Corriente de cortocircuito en el punto (kA, opcional)<input id="sicc" inputmode="decimal" autocomplete="off"></label><label class="c">Tiempo que tarda en cortar la protección (s)<input id="stt" inputmode="decimal" autocomplete="off"></label><label class="c">Circuito (guía práctica, no reglamentaria)<select id="srec"><option value="0">Sin recomendación</option><option value="1">Alumbrado: 1 mm²</option><option value="2">Tomacorrientes: 2 mm²</option><option value="2">Calefón: 2 mm²</option><option value="4">Horno eléctrico: 4 mm²</option><option value="6">Cocina eléctrica completa: 6 mm²</option></select></label><div class="res" id="rs" aria-live="polite"></div><h2>Tabla de intensidad admisible</h2><p>A 25 °C, sin correcciones.</p><table><thead><tr><th>mm²</th><th>2 conductores</th><th>3 conductores</th></tr></thead><tbody id="tab"></tbody></table></section>
+<section id="s-cientifica"><input id="cx" inputmode="none" autocomplete="off" aria-label="Operación"><div id="cres" aria-live="polite">0</div><div id="teclas"><button type="button" data-k="modo">GRD</button><button type="button" data-k="(">(</button><button type="button" data-k=")">)</button><button type="button" data-k="del">⌫</button><button type="button" data-k="ac">AC</button><button type="button" data-k="sin(">sin</button><button type="button" data-k="cos(">cos</button><button type="button" data-k="tan(">tan</button><button type="button" data-k="²">x²</button><button type="button" data-k="^">xʸ</button><button type="button" data-k="asin(">sin⁻¹</button><button type="button" data-k="acos(">cos⁻¹</button><button type="button" data-k="atan(">tan⁻¹</button><button type="button" data-k="√(">√</button><button type="button" data-k="^−1">1/x</button><button type="button" data-k="log(">log</button><button type="button" data-k="ln(">ln</button><button type="button" data-k="10^">10ˣ</button><button type="button" data-k="e^">eˣ</button><button type="button" data-k="!">n!</button><button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" data-k="÷">÷</button><button type="button" data-k="π">π</button><button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" data-k="×">×</button><button type="button" data-k="e">e</button><button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" data-k="−">−</button><button type="button" data-k="%">%</button><button type="button" data-k="0">0</button><button type="button" data-k=",">,</button><button type="button" data-k="E">EXP</button><button type="button" data-k="+">+</button><button type="button" data-k="Ans">Ans</button><button type="button" data-k="=" id="igual">=</button></div></section>
+<section id="s-datos">
+<style>details{background:var(--caja);border:2px solid var(--linea);border-radius:8px;padding:.6rem .8rem;margin-bottom:.6rem}summary{font-weight:600;cursor:pointer}details p{color:var(--tinta);margin:.6rem 0 0}h2{font-size:1.2rem}</style>
+<details open><summary>Estrella (Y): ¿por qué 230 V y 400 V?</summary><p>Un extremo de cada bobina va a una fase y los otros tres se unen en un punto común. Cada bobina queda entre su fase y ese centro.</p><p>Entre dos fases hay dos bobinas, pero las fases están desfasadas 120°, así que no se suma 230 + 230: da 230 × √3 ≈ 400 V. Al revés, con 400 V de red cada bobina recibe 400 / √3 ≈ 230 V.</p><p>Corriente de línea = corriente de bobina.</p></details>
+<details><summary>Triángulo (Δ)</summary><p>Cada bobina queda conectada directamente entre dos fases, así que recibe toda la tensión de la red: en una red de 230 V, 230 V.</p><p>Corriente de línea = corriente de bobina × √3.</p></details>
+<details><summary>Puentes en la bornera</summary><p>Estrella: unir W2, U2 y V2. Las fases entran por U1, V1 y W1.
+Triángulo: puentear U1 con W2, V1 con U2 y W1 con V2.</p><p>Para invertir el giro, intercambiá dos fases.</p></details>
+<details><summary>Arranque estrella-triángulo</summary><p>Arrancando en estrella, la corriente de línea y el par bajan a cerca de un tercio de los de triángulo. Solo sirve si el motor trabaja normalmente en triángulo en tu red.</p></details>
+<details><summary>Potencia trifásica</summary><p>Activa: P = √3 × V × I × cos φ (W)<br>Reactiva: Q = √3 × V × I × sen φ (VAr)<br>Aparente: S = √3 × V × I (VA)<br>V es la tensión entre fases.</p></details>
+<details><summary>Tomacorrientes: potencia a considerar</summary><p>Hasta 3 tomas: 1 kW en total.<br>De 4 a 6 tomas: 2 kW en total.<br>Más de 6: 2 kW por cada 6 o fracción.</p></details>
+<details><summary>Tomacorrientes en salto (una sola protección)</summary><p>Uso general: hasta 5.<br>Baño: hasta 3.<br>Cocina: hasta 3, siempre que haya además un toma independiente en conducto de 19 mm.<br>No se admiten saltos entre tomacorrientes y calefactores.</p></details>
+<details><summary>Margen en el cable</summary><p>Un cable más grueso no aumenta lo que aguanta el enchufe. La llave térmica debe proteger tanto el cable como el toma.</p></details>
+<h2>¿Cómo conecto este motor?</h2><label class="c">Chapa del motor<select id="mp"><option value="230">230 / 400 V (Δ / Y)</option><option value="400">400 / 690 V (Δ / Y)</option></select></label><label class="c">Tensión de la red (entre fases)<select id="mr"><option value="230">230 V</option><option value="400">400 V</option><option value="690">690 V</option></select></label><div class="res" id="rm" aria-live="polite"></div></section>
+
+</main>
+<script>
+const M={
+V:{n:'Voltaje (V)',u:[['mV',.001],['V',1],['kV',1000]]},
+I:{n:'Intensidad (I)',u:[['mA',.001],['A',1],['kA',1000]]},
+R:{n:'Resistencia (R)',u:[['Ω',1],['kΩ',1000],['MΩ',1e6]]},
+P:{n:'Potencia (P)',u:[['mW',.001],['W',1],['kW',1000]]}};
+const F={
+VI:{R:['R = V / I',(a,b)=>a/b],P:['P = V × I',(a,b)=>a*b]},
+VR:{I:['I = V / R',(a,b)=>a/b],P:['P = V² / R',(a,b)=>a*a/b]},
+VP:{I:['I = P / V',(a,b)=>b/a],R:['R = V² / P',(a,b)=>a*a/b]},
+IR:{V:['V = I × R',(a,b)=>a*b],P:['P = I² × R',(a,b)=>a*a*b]},
+IP:{V:['V = P / I',(a,b)=>b/a],R:['R = P / I²',(a,b)=>b/(a*a)]},
+RP:{V:['V = √(P × R)',(a,b)=>Math.sqrt(a*b)],I:['I = √(P / R)',(a,b)=>Math.sqrt(b/a)]}};
+const $=id=>document.getElementById(id);
+let datos=[];
+for(const k in M){
+ $('campos').insertAdjacentHTML('beforeend',`<div class="fila" id="f${k}"><div class="cab"><label for="${k}">${M[k].n}</label><span class="estado" id="e${k}"></span></div><div class="ent"><input id="${k}" inputmode="decimal" autocomplete="off"><select id="u${k}" aria-label="Unidad de ${M[k].n}">${M[k].u.map(u=>`<option value="${u[1]}"${u[1]===1?' selected':''}>${u[0]}</option>`).join('')}</select></div></div>`);
+}
+for(const k in M){
+ $(k).addEventListener('input',()=>{
+  datos=datos.filter(d=>d!==k);
+  if($(k).value.trim()) datos.push(k);
+  datos=datos.slice(-2);
+  calcular();
+ });
+ $('u'+k).addEventListener('change',calcular);
+}
+const leer=k=>{const t=$(k).value.trim().replace(',','.');return t===''?NaN:Number(t)*$('u'+k).value};
+const mostrar=n=>n.toLocaleString('es-UY',{maximumSignificantDigits:6,useGrouping:false});
+function calcular(){
+ for(const k in M){
+  if(!datos.includes(k)){$(k).value='';}
+  $('f'+k).classList.remove('calc');
+  $('e'+k).textContent=datos.includes(k)?'dato':'';
+ }
+ $('msg').className='';$('msg').textContent='';
+ if(datos.length<2){if(datos.length)$('msg').textContent='Falta un dato más.';return;}
+ const par=['V','I','R','P'].filter(k=>datos.includes(k));
+ const [a,b]=par.map(leer);
+ if(!(a>0&&b>0&&isFinite(a)&&isFinite(b))){
+  $('msg').className='mal';$('msg').textContent='Revisá los datos: tienen que ser números mayores que cero (por ejemplo 2,5).';return;
+ }
+ const usadas=[];
+ for(const [k,[texto,fn]] of Object.entries(F[par.join('')])){
+  const x=fn(a,b),s=$('u'+k);
+  const op=M[k].u.filter(u=>x>=u[1]).pop()||M[k].u[0];
+  s.value=op[1];
+  $(k).value=mostrar(x/op[1]);
+  $('f'+k).classList.add('calc');
+  $('e'+k).textContent='resultado';
+  usadas.push(texto);
+ }
+ $('msg').textContent='Fórmulas usadas:\n'+usadas.join('\n');
+}
+$('borrar').onclick=()=>{datos=[];for(const k in M){$(k).value='';$('u'+k).value=1}calcular()};
+const n=i=>{const t=$(i).value.trim().replace(',','.');return t?Number(t):NaN};
+const r=x=>x.toLocaleString('es-UY',{maximumFractionDigits:2});
+function trafo(){
+ const tri=$('tf').value==='3',k=tri?Math.sqrt(3):1,a=tri&&$('tk1').value==='y'?Math.sqrt(3):1,b=tri&&$('tk2').value==='y'?Math.sqrt(3):1;
+ let V1=n('t1'),V2=n('t2'),N1=n('tn1'),N2=n('tn2');const S=n('ts')*1000,P=n('tp')*1000,c2=n('tc2'),eta=n('te')/100,c1=n('tc1');
+ if(!(V2>0)&&V1>0&&N1>0&&N2>0)V2=V1/a*N2/N1*b;
+ if(!(V1>0)&&V2>0&&N1>0&&N2>0)V1=V2/b*N1/N2*a;
+ if(!(V1>0&&V2>0)){$('rt').textContent='Faltan datos: poné V1 y V2, o una tensión y las dos espiras.';return;}
+ const m=V1/V2,mf=(V1/a)/(V2/b);
+ if(N1>0&&!(N2>0))N2=N1/mf;else if(N2>0&&!(N1>0))N1=N2*mf;
+ let t=`V1 = ${r(V1)} V · V2 = ${r(V2)} V\nm (tensiones de línea) = ${r(m)}\n`;
+ if(tri)t+=`m por fase = ${r(mf)}\nTensión de fase: primario ${r(V1/a)} V, secundario ${r(V2/b)} V\n`;
+ if(N1>0)t+=`N1 = ${r(N1)} · N2 = ${r(N2)} espiras\n`;
+ if(N1>0&&N2>0&&Math.abs(N1/N2-mf)>mf*.01)t+='OJO: las espiras no coinciden con las tensiones.\n';
+ t+=m>1?'Es reductor\n':m<1?'Es elevador\n':'Relación 1 a 1\n';
+ let I2=n('ti'),de='dada';
+ if(!(I2>0)&&P>0&&c2>0&&c2<=1){I2=P/(k*V2*c2);de='de la carga';}
+ else if(!(I2>0)&&S>0){I2=S/(k*V2);de='nominal, plena carga';}
+ if(I2>0){
+  const I1=I2/m,S2=k*V2*I2;
+  t+=`\nI2 = ${r(I2)} A (${de})\nI1 = ${r(I1)} A (ideal)\n`;
+  if(tri)t+=`Corriente de fase: primario ${r($('tk1').value==='d'?I1/k:I1)} A, secundario ${r($('tk2').value==='d'?I2/k:I2)} A\n`;
+  t+=`S2 = ${r(S2/1000)} kVA\n`;
+  if(S>0&&S2>S*1.01)t+='OJO: supera la potencia nominal.\n';
+  if(c2>0&&c2<=1){
+   const P2=S2*c2;t+=`P2 = ${r(P2)} W\n`;
+   if(eta>0&&eta<=1){
+    const P1=P2/eta;t+=`P1 = ${r(P1)} W (pérdidas ${r(P1-P2)} W)\n`;
+    if(c1>0&&c1<=1)t+=`I1 real = ${r(P1/(k*V1*c1))} A\nS1 = ${r(P1/c1/1000)} kVA\n`;
+   }
+  }
+ }else t+='\nPara las corrientes: poné I2, la carga con su cos φ o la potencia nominal.';
+ $('rt').textContent=t;
+}
+function triangulo(P,Q,S,cf){
+ const t=Q/P,w=Math.min(180,110/t),h=w*t;
+ return `<svg viewBox="0 0 320 ${h+40}" width="100%" style="max-width:320px;display:block" fill="currentColor" font-size="12" role="img" aria-label="Triángulo de potencias"><path d="M10 ${h+15}h${w}v${-h}z" fill="none" stroke="currentColor" stroke-width="2"/><text x="10" y="${h+32}">P = ${r(P)} W (cos φ ${r(cf)})</text><text x="${w+16}" y="${h/2+20}">Q = ${r(Q)} VAr</text><text x="10" y="12">S = ${r(S)} VA</text></svg>`;
+}
+function fp(){
+ let P=n('cp')*1000,suma='';
+ const cargas=$('cl').value.trim();
+ if(!(P>0)&&cargas){
+  const x=cargas.split('+').map(s=>s.replace(',','.').split(/x/i).reduce((a,b)=>a*Number(b),1));
+  P=x.reduce((a,b)=>a+b,0);suma=`PT = ${x.map(r).join(' + ')} = ${r(P)} W\n`;
+ }
+ const a=n('c1'),b=n('c2'),V=n('cv'),f=n('ch'),tri=$('cf').value==='3';
+ if(!(P>0&&a>0&&a<1&&b>=a&&b<=1&&V>0&&f>0)){$('rc').textContent='Completá los datos. El cos φ va entre 0 y 1, y el deseado no puede ser menor que el actual.';return;}
+ const k=tri?Math.sqrt(3):1,ik=tri?'(VL × √3)':'V';
+ const lado=(c,i,nom)=>{const S=P/c,s=Math.sqrt(1-c*c),Q=S*s,I=S/(k*V);
+  return {Q,I,t:`\n<b>${nom}</b>\nS${i} = P / cos = ${r(P)} / ${r(c)} = ${r(S)} VA\nsen = √(1 − cos²) = ${s.toFixed(4)}\nQ${i} = sen × S${i} = ${s.toFixed(4)} × ${r(S)} = ${r(Q)} VAr\nI${i} = S${i} / ${ik} = ${r(S)} / ${tri?`(${r(V)} × √3)`:r(V)} = ${r(I)} A\n${triangulo(P,Q,S,c)}`};};
+ const x=lado(a,1,'1) Antes de corregir'),y=lado(b,'F','2) Después de corregir'),Qc=x.Q-y.Q;
+ const cap=(q,v,nom)=>`${nom} = ${r(q)} / (${r(v)}² × 2π × ${r(f)} × 1e-6) = <b>${r(q/(v*v*2*Math.PI*f*1e-6))} µF</b>`;
+ let t=suma+x.t+y.t+`\n<b>3) Batería</b>\nQc = Q1 − QF = ${r(x.Q)} − ${r(y.Q)} = <b>${r(Qc)} VAr</b>\n\n<b>4) Capacitores</b>\n`;
+ if(tri){
+  const VF=V===400?230:V/Math.sqrt(3),q=Qc/3;
+  t+=`Por fase: QcF = ${r(Qc)} / 3 = ${r(q)} VAr\n${cap(q,V,'CµF en Δ')}\n${cap(q,VF,'CµF en Y')}\n\nInterruptor (corriente de línea ya corregida): ${r(y.I)} A`;
+ }else t+=cap(Qc,V,'CµF');
+ $('rc').innerHTML=t;
+}
+function otros(){
+ fp();
+ trafo();
+ const d=+$('mp').value,red=+$('mr').value,y=d===230?400:690;
+ $('rm').textContent=red===d?`Conectá en TRIÁNGULO (Δ).\nCada bobina recibe ${d} V.\nAdmite arranque estrella-triángulo.`:red===y?`Conectá en ESTRELLA (Y).\nCada bobina recibe ${d} V.\nNo usar arranque estrella-triángulo: en triángulo recibiría ${y} V y se quema.`:red>y?`No conectar: la red de ${red} V es demasiado alta para este motor.`:`No sirve en esta red: las bobinas quedarían con menos tensión de la que necesitan (${d} V).`;
+}
+const SEC=[.75,1,1.5,2,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300,400];
+const AMP={pvc:[[12,14,19,22,25,34,43,60,81,107,133,160,204,246,285,328,375,440,506,605],[10,13,16,20,22,30,38,53,72,94,118,142,181,219,253,292,332,391,449,538]],
+xlpe:[[16,19,24,29,32,44,56,77,104,138,171,206,264,318,368,428,489,572,661,791],[14,17,21,26,28,38,50,69,93,122,150,182,231,280,324,382,434,512,588,704]]};
+const TEMP={pvc:{10:1.15,15:1.1,20:1.05,25:1,30:.94,35:.88,40:.82,45:.75,50:.67},xlpe:{10:1.11,15:1.08,20:1.04,25:1,30:.96,35:.92,40:.88,45:.84,50:.79}};
+function secciones(){
+ const tri=$('sf').value==='3',V=n('sv'),fp=n('sc'),L=n('sl'),a=$('sa').value,k=tri?Math.sqrt(3):1;
+ let I=n('si');const porP=!(I>0),nt=n('stm');let P=n('sp');if(!(P>0)&&nt>0)P=nt<=3?1:2*Math.ceil(nt/6);if(porP)I=P*1000/(k*V*fp);
+ let porTabla,porCaida,minima=+$('sm').value;
+ const ok=V>0&&fp>0&&fp<=1&&I>0;
+ if(ok){
+  const f=TEMP[a][$('st').value]*+$('sg').value;
+  porTabla=SEC.find((s,j)=>AMP[a][tri?1:0][j]*f>=I);
+  let t=`Intensidad: ${r(I)} A${porP?' (calculada con la potencia)':''}\n1) Por tabla: ${porTabla?r(porTabla)+' mm²':'supera los 400 mm²'}\n`;
+  if(L>0){
+   const e=V*$('se').value/100,K=a==='pvc'?48.4:45.5,W=k*V*I*fp,S=(tri?1:2)*L*W/(K*e*V);
+   porCaida=SEC.find(s=>s>=S);
+   t+=`2) Por caída de tensión: ${porCaida?r(porCaida)+' mm²':'supera los 400 mm²'} (cálculo: ${r(S)} mm², caída máx. ${r(e)} V)\n`;
+  }else t+='2) Por caída de tensión: falta la longitud\n';
+  t+=`3) Mínima por resistencia mecánica: ${r(minima)} mm²\n`;
+  const icc=n('sicc'),tc=n('stt');let porCorto=0;
+  if(icc>0&&tc>0&&tc<=5){
+   const Sc=icc*Math.sqrt(tc)/(.34*Math.sqrt(Math.log10((234+(a==='pvc'?160:250))/(234+(a==='pvc'?70:90)))));
+   porCorto=SEC.find(s=>s>=Sc);
+   t+=`4) Por cortocircuito: ${porCorto?r(porCorto)+' mm²':'supera los 400 mm²'} (cálculo: ${r(Sc)} mm²)\n`;
+  }else t+='4) Por cortocircuito: no evaluado (poné kA y un tiempo de hasta 5 s)\n';
+  t+=L>0&&porTabla&&porCaida&&porCorto!==undefined?`\nSección a usar: ${r(Math.max(porTabla,porCaida,minima,porCorto))} mm² (${porCorto?'la mayor de las cuatro':'sin verificar cortocircuito'})`:'\nTodavía no hay sección final.';
+  const rec=+$('srec').value;
+  if(rec){
+   const completo=L>0&&porTabla&&porCaida&&porCorto!==undefined;
+   t+=completo?`\nRecomendado en la práctica: ${r(Math.max(porTabla,porCaida,minima,porCorto,rec))} mm²`:`\nGuía práctica: al menos ${r(rec)} mm² (falta completar el cálculo)`;
+  }
+  $('rs').textContent=t;
+ }else $('rs').textContent='Completá tensión, cos φ (entre 0 y 1) e intensidad o potencia.';
+ $('tab').innerHTML=SEC.map((s,j)=>`<tr${s===porTabla?' class="sel"':''}><td>${r(s)}</td><td>${AMP[a][0][j]}</td><td>${AMP[a][1][j]}</td></tr>`).join('');
+}
+document.querySelectorAll('#s-secciones input,#s-secciones select').forEach(e=>e.addEventListener('input',secciones));
+secciones();
+document.querySelectorAll('section input,section select').forEach(e=>e.addEventListener('input',otros));
+/*calc*/
+function calcular_exp(txt,grados,ans){
+ const s=txt.replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',').replace(/\s/g,'');
+ const tk=s.match(/\d+(,\d*)?(E−?\d+)?|,\d+|asin|acos|atan|sin|cos|tan|log|ln|Ans|./g)||[];
+ let i=0;const ver=()=>tk[i],tomar=()=>tk[i++],ang=grados?Math.PI/180:1;
+ const fn={sin:x=>Math.sin(x*ang),cos:x=>Math.cos(x*ang),tan:x=>Math.tan(x*ang),asin:x=>Math.asin(x)/ang,acos:x=>Math.acos(x)/ang,atan:x=>Math.atan(x)/ang,log:Math.log10,ln:Math.log,'√':Math.sqrt};
+ const expr=()=>{let v=term();while(ver()==='+'||ver()==='−'){const o=tomar(),w=term();v=o==='+'?v+w:v-w;}return v;};
+ const term=()=>{let v=unario();for(;;){const t=ver();if(t==='×'){tomar();v*=unario();}else if(t==='÷'){tomar();v/=unario();}else if(t&&/^(π|e|Ans|\(|√|a?sin|a?cos|a?tan|log|ln)$/.test(t))v*=unario();else return v;}};
+ const unario=()=>{if(ver()==='−'){tomar();return -unario();}let v=sufijo();if(ver()==='^'){tomar();v=Math.pow(v,unario());}return v;};
+ const sufijo=()=>{let v=atomo();for(;;){const t=ver();if(t==='²')v*=v;else if(t==='%')v/=100;else if(t==='!'){if(v<0||v%1||v>170)return NaN;let f=1;for(let n=2;n<=v;n++)f*=n;v=f;}else return v;tomar();}};
+ const grupo=()=>{const v=expr();if(ver()===')')tomar();else if(ver()!==undefined)return NaN;return v;};
+ const atomo=()=>{const t=tomar();if(t===undefined)return NaN;if(/^[\d,]/.test(t))return Number(t.replace(',','.').replace('−','-'));if(t==='π')return Math.PI;if(t==='e')return Math.E;if(t==='Ans')return ans;if(t==='(')return grupo();if(fn[t]){if(tomar()!=='(')return NaN;return fn[t](grupo());}return NaN;};
+ const v=expr();return i<tk.length?NaN:v;
+}
+/*fin*/
+let ans=0,grados=true;
+function igualar(){
+ if(!$('cx').value)return;
+ let v=calcular_exp($('cx').value,grados,ans);
+ if(!isFinite(v)){$('cres').textContent='Error';return;}
+ v=Math.abs(v)<1e-12?0:Number(v.toPrecision(12));ans=v;
+ $('cres').textContent=String(Number(v.toPrecision(10))).replace('.',',').replace('e',' E');
+}
+$('teclas').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,x=$('cx');
+ if(k==='modo'){grados=!grados;b.textContent=grados?'GRD':'RAD';return;}
+ if(k==='='){igualar();return;}
+ if(k==='ac'){x.value='';$('cres').textContent='0';return;}
+ let a=x.selectionStart,z=x.selectionEnd;
+ if(k==='del'){if(a===z&&a>0)a--;x.setRangeText('',a,z,'end');}else x.setRangeText(k,a,z,'end');
+ x.focus();
+});
+$('cx').addEventListener('keydown',e=>{if(e.key==='Enter')igualar()});
+function ver(){
+ let v=location.hash.slice(1);if(!$('s-'+v))v='ohm';
+ document.querySelectorAll('section').forEach(e=>e.hidden=e.id!=='s-'+v);
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+addEventListener('hashchange',ver);ver();otros();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
